@@ -2,8 +2,6 @@
 
 ## 📌 Executive Summary
 
-Sprint 2 expands the automated lead ingestion pipeline developed in Sprint 1 by introducing AI-powered lead enrichment.
-
 The objective of this project was to eliminate the manual research typically performed by sales teams after receiving a new lead. Instead of simply storing contact information, the workflow automatically researches each company, generates personalized outreach, enriches the CRM, and notifies the sales team with actionable information.
 
 The completed system integrates Google Forms, Cloudflare Tunnel, n8n, Airtable, OpenAI, Slack, and Gmail into an end-to-end AI-powered sales automation platform.
@@ -283,36 +281,40 @@ Key lessons included:
 
 ---
 
-# 🔮 Future Improvements
+# 🎥 Technical Walkthrough & Live Scenarios
+A comprehensive video walkthrough titled Technical Walkthrough.txt demonstrates the system architecture, execution paths, fault-tolerance mechanisms, and real-time CRM updates across five distinct production scenarios:
 
-Sprint 3 will evolve this platform into a complete AI Sales Intelligence System by introducing:
+## 📍 Core Scenarios
+1. Scenario 1 — Lead Already Captured, Works at Same Company:
 
-- Lead scoring
-- Opportunity prioritization
-- Industry classification
-- Sales dashboards
-- Multi-agent collaboration
-- CRM analytics
-- AI-generated follow-up strategies
+Detects duplicate contact and matching account, bypassing redundant AI calls while logging the workflow attempt.
+
+2. Scenario 2 — Lead Already Captured, Works at Different Company:
+
+Identifies an existing contact switching organizations. Updates the lead’s primary company link, triggers fresh AI account enrichment, and alerts the sales team to the organizational change.
+
+3. Scenario 3 — New Lead, Works at Company Already Captured:
+
+Ingests a net-new contact assigned to an existing organization. Binds the lead to existing company intelligence while skipping duplicate AI research requests.
+
+4. Scenario 4 — New Lead, New Company:
+
+Executes the primary full pipeline: creates lead and company records, executes OpenAI research, enriches CRM profiles, triggers HTML email drafts, posts Slack notifications, and records SUCCESS audit logs.
+
+## 🎁 Bonus Scenario
+
+- Bonus Scenario 1 — Fake/Invalid Company (AI Guardrails in Action):
+
+Tests system resilience using gibberish/fake account inputs. System prompt guardrails and zero-temperature settings force the model to output COMPANY_NOT_FOUND, diverting the execution to error-handling paths without sending invalid messages to clients or sales channels.
 
 ---
 
-# 🎥 Technical Walkthrough
-
-A complete technical walkthrough demonstrating the architecture, workflow execution, engineering decisions, and AI integrations is available in the accompanying Loom presentation.
-
----
-
-## AI Business Systems Engineering Portfolio
-
-This repository represents Sprint 2 of my AI Business Systems Engineering portfolio, focusing on the practical application of LLMs, workflow automation, CRM enrichment, and intelligent business process automation.
-
----
 
 # 📂 Repository Contents
 
 | File | Description |
 |------|-------------|
+| `Technical Walkthrough.txt` | Complete video presentation and breakdown demonstrating all 5 lead handling scenarios and system execution paths. |
 | `sprint2_day1_test_script.sh` | Standard cURL script executing an authenticated OpenAI Chat Completion request. |
 | `sprint2_day1_postman.png` | Proof of a successful HTTP 200 response from the initial OpenAI API authentication test. |
 | `Sprint2_days_2_&_3_postman.png` | Postman execution showing structured JSON responses containing AI-generated company research, personalized cold email, and LinkedIn outreach drafts. |
