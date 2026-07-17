@@ -1,5 +1,5 @@
 {
-  "name": "Sprint 2 - AI Lead Enrichment Engine",
+  "name": "AI Lead Intelligence & Automated CRM Enrichment Engine",
   "nodes": [
     {
       "parameters": {
@@ -659,12 +659,11 @@
           "conditions": [
             {
               "id": "ce7c8ada-ecea-4307-9a81-e78237378fa7",
-              "leftValue": "{{ $json.id }}",
-              "rightValue": "",
+              "leftValue": "={{ Object.keys($json).length }}",
+              "rightValue": 0,
               "operator": {
-                "type": "string",
-                "operation": "exists",
-                "singleValue": true
+                "type": "number",
+                "operation": "equals"
               }
             }
           ],
@@ -1825,7 +1824,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "f28d75fc-52ea-4287-b282-1c62783df5cf",
+  "versionId": "794b1745-19e3-4d36-9348-2267826ca736",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "61218c73c4273bfbe002bd132cfaf66afd0401dbdb756cd1450b33eb8c9c77f1"
