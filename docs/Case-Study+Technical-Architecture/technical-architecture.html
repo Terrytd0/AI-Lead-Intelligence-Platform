@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Lead Intelligence Platform — Technical Architecture</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+
+  <div class="cover-block">
+    <p class="cover-kicker">Technical Architecture Document</p>
+    <h1 class="cover-title">AI Lead Intelligence Platform<br>Technical Architecture</h1>
+    <p class="cover-subtitle">An n8n-based sales automation workflow: lead intake, AI company research, guardrailed CRM enrichment, and audit-logged notifications.</p>
+
+    <div class="meta-table">
+      <span class="meta-label">Project Type</span><span class="meta-value">Self-directed portfolio project. An exported n8n workflow is the application itself — there is no separate application codebase to build or deploy.</span>
+      <span class="meta-label">Test Persona</span><span class="meta-value">"Yellow House Systems" (seen in the Case Study's screenshots) is a fictional company name used in prompts and the Airtable base for realistic testing — not a real client.</span>
+      <span class="meta-label">Document</span><span class="meta-value">Technical Architecture Reference</span>
+      <span class="meta-label">Primary Source</span><span class="meta-value"><code>sprint2_workflow_v3.2.json</code></span>
+      <span class="meta-label">Prepared</span><span class="meta-value">2026</span>
+      <span class="meta-label">Validation</span><span class="meta-value">5 recorded end-to-end scenarios (no automated test suite)</span>
+    </div>
+
+    <div class="badge-row">
+      <span class="badge">n8n</span>
+      <span class="badge alt2">OpenAI API</span>
+      <span class="badge">Airtable</span>
+      <span class="badge alt">Cloudflare Tunnel</span>
+      <span class="badge">Google Apps Script</span>
+    </div>
+
+    <div class="callout">
+      <strong>How to read this document:</strong> this repository's own engineering notes describe it as "not a conventional application codebase" — the workflow JSON is the source of truth, and everything else (screenshots, a test script, a walkthrough link) is supporting evidence for the write-up below. This document is written accordingly: no capability is presented as backed by automated tests, because none exist.
+    </div>
+  </div>
+
+  <section class="section">
+    <p class="section-num">Section 1</p>
+    <h2 class="section-title">System Architecture</h2>
+    <p>A Google Form submission triggers a Google Apps Script, which POSTs to an n8n webhook exposed publicly through a Cloudflare Tunnel. From there, n8n owns the entire pipeline: lead classification, conditional AI research, CRM enrichment, guardrail branching, notifications, and audit logging — all inside one visual workflow.</p>
+
+    <h3>Pipeline Overview (v3.2)</h3>
+    <div class="flow-block tint-blue">
+      <div class="flow-block-head"><strong>Intake</strong><span>Webhook</span></div>
+      <ul><li>Google Forms → Apps Script → Cloudflare Tunnel → n8n <code>POST /sprint2-lead-ingest</code></li></ul>
+    </div>
+    <p class="flow-arrow-down">▼</p>
+    <div class="flow-block tint-gray">
+      <div class="flow-block-head"><strong>Lead Classification</strong><span>Airtable lookups + IF nodes</span></div>
+      <ul>
+        <li>Search by lead email → new vs. existing contact</li>
+        <li>Existing contact: search by company → same company (short-circuit AI) vs. different company (update link, re-enrich)</li>
+        <li>New contact: search by company → bind to existing company intel, or proceed as genuinely new</li>
+      </ul>
+    </div>
+    <p class="flow-arrow-down">▼</p>
+    <div class="flow-block tint-purple">
+      <div class="flow-block-head"><strong>AI Research</strong><span>OpenAI, JSON mode</span></div>
+      <ul><li>Company research, cold email draft, LinkedIn intro — only invoked when genuinely new enrichment is needed</li></ul>
+    </div>
+    <p class="flow-arrow-down">▼</p>
+    <div class="flow-block tint-orange">
+      <div class="flow-block-head"><strong>Guardrail Branch</strong><span>IF: found company?</span></div>
+      <ul><li>Sentinel check on <code>company_research</code> — <code>COMPANY_NOT_FOUND</code> diverts to the failure path</li></ul>
+    </div>
+    <p class="flow-arrow-down">▼</p>
+    <div class="flow-pair">
+      <div class="flow-block tint-green">
+        <div class="flow-block-head"><strong>Found — Success Path</strong></div>
+        <ul><li>Airtable CRM write → Email + Slack → SYSTEM LOG (success)</li></ul>
+      </div>
+      <div class="flow-block tint-gray">
+        <div class="flow-block-head"><strong>Not Found — Failure Path</strong></div>
+        <ul><li>Update record on fail → SYSTEM LOG (fail) — no client/Slack message sent</li></ul>
+      </div>
+    </div>
+
+    <h3>Workflow Canvas</h3>
+    <figure>
+      <img src="assets/sprint2-n8n-canvas-updated.png" alt="Final n8n workflow canvas">
+      <figcaption style="font-size:11.6px;color:var(--muted);font-style:italic;margin-top:6px;">Fig. 1 — The final production n8n canvas (<code>sprint2_workflow_v3.2.json</code>).</figcaption>
+    </figure>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 2</p>
+    <h2 class="section-title">Component Responsibilities</h2>
+    <p style="font-size:12px;"><span class="status-pill done">DONE</span> exercised in a recorded scenario &nbsp; <span class="status-pill partial">PARTIAL</span> implemented but not independently tested &nbsp; <span class="status-pill not-built">NOT BUILT</span> not present</p>
+    <table>
+      <thead><tr><th>Capability</th><th>Owns</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Webhook intake</td><td>n8n <code>Webhook</code> node, behind Cloudflare Tunnel</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Duplicate contact detection</td><td>Airtable "Search records by lead email" + IF</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Returning-company logic</td><td>Airtable "Search records by company" + IF branches</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>AI company research</td><td>"Message a model" node — OpenAI, JSON mode</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Personalized outreach generation</td><td>Same OpenAI call — cold email + LinkedIn intro fields</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Guardrail against fabricated research</td><td><code>COMPANY_NOT_FOUND</code> sentinel + "Did the Agent find the Company?" IF</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>CRM enrichment</td><td>Airtable "Company Leads" create/update</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Email + Slack notifications</td><td>Gmail SMTP + Slack nodes, success path only</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Audit logging</td><td>Airtable "System Logs" — every path, success or fail</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Retry / conditional fallback on AI failure</td><td>Retry logic + fallback branch to placeholder state</td><td><span class="status-pill done">DONE</span></td></tr>
+        <tr><td>Automated regression tests</td><td>None — validation is scenario-based (Postman + n8n execution history)</td><td><span class="status-pill not-built">NOT BUILT</span></td></tr>
+        <tr><td>Multi-tenant / multi-org support</td><td>Single Airtable base ("Person Leads", "Company Leads", "System Logs")</td><td><span class="status-pill not-built">NOT BUILT</span></td></tr>
+        <tr><td>Per-tenant secrets hygiene</td><td>Repo notes flag a captured-token-shaped string in the day-1 test script</td><td><span class="status-pill partial">PARTIAL</span></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <strong>No automated test suite exists.</strong> This is an n8n workflow export, not an application codebase — there's no pytest/CI equivalent behind it. Every claim of "working" in this document traces to one of the five recorded scenarios (Postman request/response, the n8n execution canvas, and the resulting Airtable/System Logs row), not a regression-tested assertion. Re-validating a change means re-running the relevant scenario by hand.
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 3</p>
+    <h2 class="section-title">Data Flow — The Five Scenarios</h2>
+    <p>The workflow's branching logic is fully described by how it handles five concrete cases:</p>
+    <ol>
+      <li><strong>Duplicate contact, same company</strong> — matched on lead email and company; AI research is skipped entirely, but the attempt is still logged.</li>
+      <li><strong>Existing contact, different company</strong> — matched on lead email, company differs from what's on file; the lead's company link is updated and fresh AI enrichment runs for the new company, with the sales team alerted to the change.</li>
+      <li><strong>New contact, existing company</strong> — no email match, but the company is already known; the new contact binds to existing company intelligence, and duplicate AI research is skipped.</li>
+      <li><strong>New contact, new company</strong> — the full pipeline runs: AI research → CRM write → email draft → Slack notification → <code>SUCCESS</code> audit log.</li>
+      <li><strong>Fake/invalid company (guardrail)</strong> — a gibberish company name causes the zero-temperature prompt to return <code>COMPANY_NOT_FOUND</code>; the IF branch diverts to the failure path, writes a <code>FAIL</code> audit log, and sends no client-facing or Slack message.</li>
+    </ol>
+
+    <h3>Request/Response Shape</h3>
+    <p class="mono" style="display:block;padding:12px 16px;">Google Form → Apps Script → Cloudflare Tunnel → n8n Webhook → Airtable Lookups → OpenAI (JSON mode) → Guardrail IF → Airtable Write + Email/Slack → System Logs</p>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 4</p>
+    <h2 class="section-title">Technology Choices</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Technology</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Workflow engine</td><td>n8n</td><td>Visual, reviewable conditional branching without writing a custom backend for a five-scenario decision tree</td></tr>
+        <tr><td>AI research</td><td>OpenAI API, JSON mode</td><td>Structured, parseable output required to safely feed CRM fields and drive the guardrail branch</td></tr>
+        <tr><td>CRM</td><td>Airtable</td><td>Fast to stand up a multi-table (leads / companies / logs) structure without a database migration story</td></tr>
+        <tr><td>Public ingress</td><td>Cloudflare Tunnel</td><td>Exposes a locally-run n8n webhook to Google Apps Script without opening inbound firewall ports</td></tr>
+        <tr><td>Notifications</td><td>Gmail SMTP + Slack</td><td>Reaches both the client-facing channel and the internal sales channel from the same success path</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Why a sentinel value instead of a confidence score</h3>
+    <p>Rather than asking the model for a numeric confidence score on whether it found the company, the prompt asks for a specific literal string, <code>COMPANY_NOT_FOUND</code>, in the <code>company_research</code> field when it can't find sufficient information. A downstream IF node checks for that exact string. This is a deliberately simple, unambiguous guardrail — a numeric threshold would need tuning and could silently drift; a sentinel string is either present or not.</p>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 5</p>
+    <h2 class="section-title">Error Handling</h2>
+    <h3>AI Service Failures</h3>
+    <p>External AI calls can time out or fail outright. Retry logic is layered with conditional fallback branches that route a failed request into a predefined placeholder state for later review, rather than letting the workflow execution die mid-run.</p>
+
+    <h3>Guardrail Failures Are Not Errors — They're a Designed Path</h3>
+    <p>A <code>COMPANY_NOT_FOUND</code> result is not treated as an exception. It's a first-class branch: the record is updated to reflect the failed lookup, a <code>FAIL</code> row is written to System Logs, and — deliberately — no email or Slack message is sent, so a bad or gibberish input never reaches a client or the sales channel.</p>
+
+    <h3>Nested Response Parsing</h3>
+    <p>OpenAI's response arrives with nested content structures that need normalizing before the CRM write can safely consume specific fields. Dynamic response fields are mapped directly from the API payload rather than assumed to be at a fixed path, so a shape change in the response doesn't silently write garbage into Airtable.</p>
+
+    <div class="callout">
+      <strong>Design principle:</strong> the guardrail's failure path and the AI-service failure path are handled separately and deliberately — a fake company is a correct guardrail trigger, not an infrastructure error, and the audit log records them differently.
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 6</p>
+    <h2 class="section-title">Testing &amp; Validation Approach</h2>
+    <p>There is no automated test suite — this is an n8n workflow export, not a codebase with a package manager or CI pipeline. Validation is scenario-based: each of the five cases in Section 3 was exercised against the live workflow, with three independent forms of evidence per run.</p>
+    <table>
+      <thead><tr><th>Evidence type</th><th>What it confirms</th></tr></thead>
+      <tbody>
+        <tr><td>Postman request/response</td><td>API authentication succeeds and the OpenAI response matches the expected structured JSON shape</td></tr>
+        <tr><td>n8n execution canvas</td><td>The workflow actually took the branch the scenario is meant to exercise</td></tr>
+        <tr><td>Airtable / System Logs row</td><td>The resulting CRM state and audit-log entry match what the scenario should produce</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:12.3px;color:var(--muted);">A standalone cURL script (<code>sprint2_day1_test_script.sh</code>) validates OpenAI API authentication independent of n8n. Its repository notes flag that it contains a placeholder bearer token alongside what looks like a captured Cloudflare cookie value from a real request — treated as potentially sensitive and not something to propagate into new files or commits.</p>
+  </section>
+
+  <section class="section">
+    <p class="section-num">Section 7</p>
+    <h2 class="section-title">Known Gaps &amp; Roadmap</h2>
+    <table>
+      <thead><tr><th>Gap</th><th>Why it matters</th></tr></thead>
+      <tbody>
+        <tr><td>No automated regression tests</td><td>A workflow edit's correctness relies on manually re-running the relevant scenario, not a CI-enforced check</td></tr>
+        <tr><td>Single Airtable base, no multi-tenant design</td><td>All leads/companies/logs live in one base — a real multi-org deployment would need per-tenant data isolation</td></tr>
+        <tr><td>Guardrail is single-layer (one sentinel check)</td><td>Relies entirely on the model correctly returning the sentinel string; no independent, non-LLM verification of "did we actually find this company"</td></tr>
+        <tr><td>Secrets hygiene in committed scripts</td><td>A credential-shaped string in an early test script is a documented reminder, not yet backed by a scanning/pre-commit check</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="resources" id="resources">
+    <p class="resources-title">Resources</p>
+    <p class="resources-sub">Want to verify or explore this further? Here you go.</p>
+    <ul class="resource-list">
+      <li>
+        <span class="r-label"><strong>GitHub repository</strong><small>Full source, screenshots, exported workflow JSON</small></span>
+        <a href="https://github.com/Terrytd0/AI-Lead-Intelligence-Platform" target="_blank" rel="noopener">github.com/Terrytd0/AI-Lead-Intelligence-Platform</a>
+      </li>
+      <li>
+        <span class="r-label"><strong>README</strong><small>Business problem, architecture, all 5 scenarios in detail</small></span>
+        <a href="https://github.com/Terrytd0/AI-Lead-Intelligence-Platform/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
+      </li>
+      <li>
+        <span class="r-label"><strong>Technical walkthrough</strong><small>Video demonstrating all 5 scenarios live</small></span>
+        <a href="https://drive.google.com/file/d/1JLtAqrSMD8gH1mG1UlfxLyz1tNmFRw7g/view?usp=drive_link" target="_blank" rel="noopener">Watch on Google Drive</a>
+      </li>
+      <li>
+        <span class="r-label"><strong>n8n workflow file</strong><small>The final, importable production workflow</small></span>
+        <a href="https://github.com/Terrytd0/AI-Lead-Intelligence-Platform/blob/main/sprint2_workflow_v3.2.json" target="_blank" rel="noopener">sprint2_workflow_v3.2.json</a>
+      </li>
+      <li>
+        <span class="r-label"><strong>Case Study</strong><small>The companion document to this architecture reference</small></span>
+        <a href="case-study.html">case-study.pdf</a>
+      </li>
+    </ul>
+  </div>
+
+  <div class="doc-footer">
+    <span>AI Lead Intelligence Platform</span>
+    <span>Technical Architecture · Self-directed portfolio project</span>
+  </div>
+
+</div>
+</body>
+</html>
