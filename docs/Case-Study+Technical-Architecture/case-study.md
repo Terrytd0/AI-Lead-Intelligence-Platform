@@ -120,7 +120,6 @@ Want to verify or explore this further? Here you go.
 |---|---|
 | **GitHub repository** — full source, screenshots, exported workflow JSON | [github.com/Terrytd0/AI-Lead-Intelligence-Platform](https://github.com/Terrytd0/AI-Lead-Intelligence-Platform) |
 | **README** — business problem, architecture, all 5 scenarios in detail | [README.md](https://github.com/Terrytd0/AI-Lead-Intelligence-Platform/blob/main/README.md) |
-| **Technical walkthrough** — video demonstrating all 5 scenarios live | [Watch on Google Drive](https://drive.google.com/file/d/1JLtAqrSMD8gH1mG1UlfxLyz1tNmFRw7g/view?usp=drive_link) |
 | **n8n workflow file** — the final, importable production workflow | [sprint2_workflow_v3.2.json](https://github.com/Terrytd0/AI-Lead-Intelligence-Platform/blob/main/sprint2_workflow_v3.2.json) |
 | **Technical Architecture** — the companion document to this case study | [technical-architecture.md](technical-architecture.md) |
 

@@ -281,8 +281,8 @@ Key lessons included:
 
 ---
 
-# 🎥 Technical Walkthrough & Live Scenarios
-A comprehensive video walkthrough titled Technical Walkthrough.txt demonstrates the system architecture, execution paths, fault-tolerance mechanisms, and real-time CRM updates across five distinct production scenarios:
+# Live Scenarios
+The system architecture, execution paths, fault-tolerance mechanisms, and real-time CRM updates are demonstrated across five distinct production scenarios:
 
 ## 📍 Core Scenarios
 1. Scenario 1 — Lead Already Captured, Works at Same Company:
@@ -314,7 +314,6 @@ Tests system resilience using gibberish/fake account inputs. System prompt guard
 
 | File | Description |
 |------|-------------|
-| `Technical Walkthrough.txt` | Complete video presentation and breakdown demonstrating all 5 lead handling scenarios and system execution paths. |
 | `sprint2_day1_test_script.sh` | Standard cURL script executing an authenticated OpenAI Chat Completion request. |
 | `sprint2_day1_postman.png` | Proof of a successful HTTP 200 response from the initial OpenAI API authentication test. |
 | `Sprint2_days_2_&_3_postman.png` | Postman execution showing structured JSON responses containing AI-generated company research, personalized cold email, and LinkedIn outreach drafts. |

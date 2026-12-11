@@ -20,7 +20,7 @@ Case-Study+Technical-Architecture/
 
 ## What each document is for
 
-- **Case Study** — the story: the problem (manual lead research doesn't scale), the solution (an n8n pipeline that classifies, researches, enriches, and notifies), and the evidence it works — five recorded scenarios with Postman/Airtable/n8n-canvas screenshots. A **Resources** section at the bottom links to the GitHub repo, README, technical walkthrough video, and the workflow JSON itself.
+- **Case Study** — the story: the problem (manual lead research doesn't scale), the solution (an n8n pipeline that classifies, researches, enriches, and notifies), and the evidence it works — five recorded scenarios with Postman/Airtable/n8n-canvas screenshots. A **Resources** section at the bottom links to the GitHub repo, README, and the workflow JSON itself.
 - **Technical Architecture** — the engineering reference: the exact branching logic for all five lead scenarios, per-capability build status, error handling, and an honest testing-approach section that states plainly there is no automated test suite — because this is an n8n workflow export, not a coded application.
 
 ## Two things worth knowing before reading either document
